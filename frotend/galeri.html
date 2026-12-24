@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Galeri foto kegiatan Pelajar NU Kademangan.">
+    <title>Galeri Kegiatan | Pelajar NU Kademangan</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="navbar.js" defer></script>
+</head>
+<body class="page-body">
+    <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
+    <header class="site-header">
+        <a href="index.html#home" class="site-brand" aria-label="Pelajar NU Kademangan - Beranda"><span class="site-brand__mark">PAC</span><span class="site-brand__text">Pelajar NU Kademangan</span></a>
+        <button class="site-menu-toggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="site-navigation"><span class="site-menu-toggle__line"></span><span class="site-menu-toggle__line"></span><span class="site-menu-toggle__line"></span></button>
+        <nav class="site-nav" id="site-navigation" aria-label="Navigasi utama">
+            <a class="site-nav__link" href="index.html#home">Beranda</a>
+            <div class="site-nav__profile-dropdown"><button class="site-nav__link site-nav__dropdown-toggle" type="button" aria-label="Buka submenu Profil" aria-expanded="false" aria-controls="site-profile-menu">Profil <span class="site-nav__dropdown-arrow" aria-hidden="true"></span></button>
+                <div class="site-nav__dropdown-menu" id="site-profile-menu" aria-label="Submenu Profil" hidden><a class="site-nav__dropdown-link" href="profil.html">Profil Organisasi</a><a class="site-nav__dropdown-link" href="sejarah.html">Sejarah Organisasi</a><a class="site-nav__dropdown-link" href="struktur.html">Struktur Pengurus</a></div>
+            </div>
+            <a class="site-nav__link" href="berita.html">Berita</a><a class="site-nav__link" href="agenda.html">Agenda</a><a class="site-nav__link" href="program.html">Program Kerja</a><a class="site-nav__link" href="galeri.html" aria-current="page">Galeri</a><a class="site-nav__link" href="kontak.html">Kontak</a>
+        </nav>
+    </header>
+    <main id="konten-utama" class="page-main">
+        <section class="page-hero"><p class="eyebrow">Momen kebersamaan</p><h1>Galeri kegiatan</h1><p>Dokumentasi kegiatan Pelajar NU Kademangan.</p></section>
+        <section class="content-section">
+            <div class="section-heading"><p class="eyebrow">Dokumentasi</p><h2>Foto kegiatan</h2><p class="section-lead">Pilih foto untuk melihat ukuran lebih besar.</p></div>
+            <div class="gallery-grid">
+                <button class="gallery-item" type="button" data-lightbox-src="../IMG/foto-kegiatan.jpg" data-lightbox-caption="Dokumentasi Konferancab VII IPNU-IPPNU Kecamatan Kademangan. Tanggal pada banner acara: 20 Desember 2026." aria-label="Perbesar foto Konferancab VII IPNU-IPPNU Kecamatan Kademangan">
+                    <img src="../IMG/foto-kegiatan.jpg" alt="Peserta Konferancab VII IPNU-IPPNU Kecamatan Kademangan" loading="lazy">
+                    <span class="gallery-caption"><span class="gallery-category">Kegiatan</span><strong>Konferancab VII</strong><small>IPNU-IPPNU Kecamatan Kademangan</small></span>
+                </button>
+            </div>
+            <p class="note-text">Galeri menampilkan foto yang tersedia pada folder proyek. Tambahkan foto lain beserta keterangan dan kategori setelah mendapat izin publikasi.</p>
+        </section>
+    </main>
+    <dialog class="lightbox" aria-label="Pratinjau foto">
+        <button class="lightbox-close" type="button" aria-label="Tutup foto">Tutup <span aria-hidden="true">×</span></button>
+        <figure><img class="lightbox-image" src="" alt=""><figcaption class="lightbox-caption"></figcaption></figure>
+    </dialog>
+    <footer class="site-footer"><div class="footer-inner"><div class="footer-about"><a href="index.html" class="footer-brand">Pelajar NU Kademangan</a><p>Ruang silaturahmi, belajar, dan berkhidmat bagi pelajar Nahdlatul Ulama.</p></div><div><h2>Jelajahi</h2><ul><li><a href="profil.html">Profil</a></li><li><a href="berita.html">Berita</a></li><li><a href="agenda.html">Agenda</a></li></ul></div><div><h2>Informasi</h2><ul><li><a href="program.html">Program Kerja</a></li><li><a href="galeri.html">Galeri</a></li><li><a href="kontak.html">Kontak</a></li></ul></div></div><div class="footer-bottom"><span>&copy; <span data-current-year>2026</span> Pelajar NU Kademangan</span><span>IPNU &amp; IPPNU</span></div></footer>
+</body>
+</html>
