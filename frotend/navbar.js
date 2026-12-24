@@ -1,8 +1,13 @@
 const menuButton = document.querySelector(".site-menu-toggle");
 const menu = document.querySelector(".site-nav");
+const header = document.querySelector(".site-header");
 const dropdownToggles = document.querySelectorAll(".site-nav__dropdown-toggle");
 
-if (!(menuButton instanceof HTMLButtonElement) || !(menu instanceof HTMLElement)) {
+if (
+  !(menuButton instanceof HTMLButtonElement) ||
+  !(menu instanceof HTMLElement) ||
+  !(header instanceof HTMLElement)
+) {
   throw new Error("Elemen navbar tidak ditemukan.");
 }
 
@@ -26,6 +31,8 @@ const closeMenu = () => {
   menuButton.setAttribute("aria-expanded", "false");
   menuButton.setAttribute("aria-label", "Buka menu navigasi");
   menu.classList.remove("is-open");
+  header.classList.remove("is-menu-open");
+  document.body.classList.remove("nav-menu-open");
   dropdowns.forEach(({ toggle, submenu }) => {
     toggle.setAttribute("aria-expanded", "false");
     toggle.setAttribute("aria-label", "Buka submenu Profil");
@@ -61,6 +68,8 @@ menuButton.addEventListener("click", () => {
   menuButton.setAttribute("aria-expanded", String(!isExpanded));
   menuButton.setAttribute("aria-label", "Tutup menu navigasi");
   menu.classList.add("is-open");
+  header.classList.add("is-menu-open");
+  document.body.classList.add("nav-menu-open");
 });
 
 menu.querySelectorAll("a").forEach((link) => {
