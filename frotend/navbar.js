@@ -3,6 +3,28 @@ const menu = document.querySelector(".site-nav");
 const header = document.querySelector(".site-header");
 const dropdownToggles = document.querySelectorAll(".site-nav__dropdown-toggle");
 
+const siteLoader = document.querySelector(".site-loader");
+if (siteLoader instanceof HTMLElement) {
+  let loaderHidden = false;
+  let loaderFallback;
+
+  const hideSiteLoader = () => {
+    if (loaderHidden) return;
+    loaderHidden = true;
+    window.clearTimeout(loaderFallback);
+    siteLoader.classList.add("is-hidden");
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    window.setTimeout(() => siteLoader.remove(), reducedMotion ? 0 : 480);
+  };
+
+  window.addEventListener("load", hideSiteLoader, { once: true });
+  loaderFallback = window.setTimeout(hideSiteLoader, 2500);
+  if (document.readyState === "complete") hideSiteLoader();
+}
+
 if (
   !(menuButton instanceof HTMLButtonElement) ||
   !(menu instanceof HTMLElement) ||
@@ -10,6 +32,20 @@ if (
 ) {
   throw new Error("Elemen navbar tidak ditemukan.");
 }
+
+let scrollUpdatePending = false;
+const updateHeaderScrollState = () => {
+  if (scrollUpdatePending) return;
+
+  scrollUpdatePending = true;
+  window.requestAnimationFrame(() => {
+    header.classList.toggle("is-scrolled", window.scrollY > 16);
+    scrollUpdatePending = false;
+  });
+};
+
+updateHeaderScrollState();
+window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
 
 const dropdowns = Array.from(dropdownToggles, (toggle) => {
   if (!(toggle instanceof HTMLButtonElement)) {
@@ -171,5 +207,63 @@ if (contactForm instanceof HTMLFormElement) {
     event.preventDefault();
     formStatus.textContent =
       "Data hanya diperiksa di halaman ini dan tidak dikirim. Hubungkan formulir ke layanan resmi sebelum digunakan.";
+  });
+}
+
+const revealTargets = document.querySelectorAll(
+  [
+    ".hero > :not(.hero-caption)",
+    ".page-hero > *",
+    ".home-section > .section-heading",
+    ".home-section > .section-heading-row",
+    ".vision-card",
+    ".value-card",
+    ".stat-card",
+    ".info-card",
+    ".program-field",
+    ".empty-state",
+    ".timeline-item",
+    ".person-card",
+    ".org-departments",
+    ".gallery-item",
+    ".gallery-preview",
+    ".contact-layout > *",
+    ".contact-card",
+    ".contact-form",
+    ".article-placeholder",
+    ".page-cta",
+    ".home-cta",
+    ".site-footer .footer-inner > *",
+    ".site-footer .footer-bottom",
+  ].join(",")
+);
+
+if (
+  revealTargets.length > 0 &&
+  "IntersectionObserver" in window &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+) {
+  const revealObserver = new IntersectionObserver(
+    (entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -24px 0px" }
+  );
+
+  revealTargets.forEach((target) => {
+    const siblingIndex = Array.prototype.indexOf.call(
+      target.parentElement.children,
+      target
+    );
+    target.style.setProperty(
+      "--reveal-delay",
+      `${Math.min(siblingIndex, 5) * 65}ms`
+    );
+    target.classList.add("scroll-reveal");
+    revealObserver.observe(target);
   });
 }
