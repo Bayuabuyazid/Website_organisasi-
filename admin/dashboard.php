@@ -7,6 +7,7 @@ $stats = [];
 $recentMessages = [];
 $recentActivities = [];
 $databaseReady = false;
+$messagesAvailable = true;
 
 function dashboard_escape(string $value): string
 {
@@ -26,6 +27,33 @@ function dashboard_count(mysqli $connection, string $query): int
     }
 
     return (int) $count;
+}
+
+function dashboard_schema_exists(mysqli $connection, string $table, ?string $column = null): bool
+{
+    $metadataTable = $column === null ? 'TABLES' : 'COLUMNS';
+    $query = 'SELECT COUNT(*) FROM information_schema.' . $metadataTable
+        . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?';
+    if ($column !== null) {
+        $query .= ' AND COLUMN_NAME = ?';
+    }
+
+    $statement = mysqli_prepare($connection, $query);
+    if ($column === null) {
+        mysqli_stmt_bind_param($statement, 's', $table);
+    } else {
+        mysqli_stmt_bind_param($statement, 'ss', $table, $column);
+    }
+    mysqli_stmt_execute($statement);
+    mysqli_stmt_bind_result($statement, $count);
+    $found = mysqli_stmt_fetch($statement);
+    mysqli_stmt_close($statement);
+
+    if ($found !== true) {
+        throw new RuntimeException('Dashboard schema check returned no result.');
+    }
+
+    return (int) $count > 0;
 }
 
 function dashboard_format_date(?string $value): string
@@ -58,15 +86,32 @@ $stats = [
 try {
     require_once __DIR__ . '/backend/koneksi.php';
 
+    if (dashboard_schema_exists($koneksi, 'struktur_pengurus', 'aktif')) {
+        $activeOrganizerQuery = 'SELECT COUNT(*) FROM `struktur_pengurus` WHERE `aktif` = 1';
+    } elseif (dashboard_schema_exists($koneksi, 'struktur_pengurus', 'status')) {
+        $activeOrganizerQuery = "SELECT COUNT(*) FROM `struktur_pengurus` WHERE `status` = 'aktif'";
+    } else {
+        throw new RuntimeException('The struktur_pengurus table has no supported active-status column.');
+    }
+
+    $messagesAvailable = dashboard_schema_exists($koneksi, 'pesan_masuk');
+    if (!$messagesAvailable) {
+        error_log('Administrator dashboard schema error: required table pesan_masuk is missing.');
+        $dashboardError = 'Data pesan tidak tersedia karena tabel pesan_masuk belum ada. Statistik lainnya tetap ditampilkan.';
+        $stats[5]['value'] = null;
+    }
+
     $countQueries = [
         'berita' => 'SELECT COUNT(*) FROM `berita`',
         'agenda' => 'SELECT COUNT(*) FROM `agenda`',
         'galeri' => 'SELECT COUNT(*) FROM `galeri`',
         'program_kerja' => 'SELECT COUNT(*) FROM `program_kerja`',
-        'struktur_pengurus' => 'SELECT COUNT(*) FROM `struktur_pengurus` WHERE `aktif` = 1',
-        'pesan_masuk' => "SELECT COUNT(*) FROM `pesan_masuk` WHERE `status` = 'baru'",
+        'struktur_pengurus' => $activeOrganizerQuery,
         'kunjungan' => "SELECT COUNT(*) FROM `website_page_views` WHERE `viewed_at` >= DATE_SUB(NOW(), INTERVAL 30 DAY)",
     ];
+    if ($messagesAvailable) {
+        $countQueries['pesan_masuk'] = "SELECT COUNT(*) FROM `pesan_masuk` WHERE `status` = 'baru'";
+    }
     $statIndexes = [
         'berita' => 0,
         'agenda' => 1,
@@ -81,26 +126,28 @@ try {
         $stats[$statIndexes[$table]]['value'] = dashboard_count($koneksi, $query);
     }
 
-    $messageStatement = mysqli_prepare(
-        $koneksi,
-        'SELECT `nama_pengirim`, `email`, `subjek`, `pesan`, `status`, `created_at`
-         FROM `pesan_masuk`
-         ORDER BY `created_at` DESC
-         LIMIT 5'
-    );
-    mysqli_stmt_execute($messageStatement);
-    mysqli_stmt_bind_result($messageStatement, $messageName, $messageEmail, $messageSubject, $messageBody, $messageStatus, $messageCreatedAt);
-    while (mysqli_stmt_fetch($messageStatement)) {
-        $recentMessages[] = [
-            'nama' => (string) $messageName,
-            'email' => (string) $messageEmail,
-            'subjek' => (string) ($messageSubject ?? ''),
-            'pesan' => (string) $messageBody,
-            'status' => (string) $messageStatus,
-            'created_at' => (string) $messageCreatedAt,
-        ];
+    if ($messagesAvailable) {
+        $messageStatement = mysqli_prepare(
+            $koneksi,
+            'SELECT `nama_pengirim`, `email`, `subjek`, `pesan`, `status`, `created_at`
+             FROM `pesan_masuk`
+             ORDER BY `created_at` DESC
+             LIMIT 5'
+        );
+        mysqli_stmt_execute($messageStatement);
+        mysqli_stmt_bind_result($messageStatement, $messageName, $messageEmail, $messageSubject, $messageBody, $messageStatus, $messageCreatedAt);
+        while (mysqli_stmt_fetch($messageStatement)) {
+            $recentMessages[] = [
+                'nama' => (string) $messageName,
+                'email' => (string) $messageEmail,
+                'subjek' => (string) ($messageSubject ?? ''),
+                'pesan' => (string) $messageBody,
+                'status' => (string) $messageStatus,
+                'created_at' => (string) $messageCreatedAt,
+            ];
+        }
+        mysqli_stmt_close($messageStatement);
     }
-    mysqli_stmt_close($messageStatement);
 
     $activityStatement = mysqli_prepare(
         $koneksi,
@@ -262,7 +309,7 @@ $adminInitial = dashboard_escape($adminInitialRaw);
 
                 <a class="notification-link" href="manage.php?section=pesan" aria-label="Lihat pesan masuk">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>
-                    <?php if (!empty($stats[5]['value'])): ?><span><?= number_format($stats[5]['value'], 0, ',', '.') ?></span><?php endif; ?>
+                    <?php if ($messagesAvailable && !empty($stats[5]['value'])): ?><span><?= number_format($stats[5]['value'], 0, ',', '.') ?></span><?php endif; ?>
                 </a>
                 <div class="admin-profile" data-profile>
                     <button class="profile-toggle" type="button" aria-expanded="false" aria-controls="profile-menu">
@@ -316,7 +363,7 @@ $adminInitial = dashboard_escape($adminInitialRaw);
                                 </div>
                                 <div class="stat-content">
                                     <span><?= dashboard_escape($stat['label']) ?></span>
-                                    <strong><?= number_format($stat['value'], 0, ',', '.') ?></strong>
+                                    <strong><?= is_int($stat['value']) ? number_format($stat['value'], 0, ',', '.') : '—' ?></strong>
                                     <small><?= dashboard_escape($stat['detail']) ?></small>
                                 </div>
                             </article>
@@ -332,7 +379,13 @@ $adminInitial = dashboard_escape($adminInitialRaw);
                                 </div>
                                 <a class="refresh-button" href="dashboard.php">Perbarui</a>
                             </div>
-                            <?php if ($recentMessages === []): ?>
+                            <?php if (!$messagesAvailable): ?>
+                                <div class="activity-empty activity-empty-compact">
+                                    <div class="empty-icon" aria-hidden="true">✉</div>
+                                    <h3>Data pesan belum tersedia</h3>
+                                    <p>Tabel pesan_masuk belum ada pada database ini.</p>
+                                </div>
+                            <?php elseif ($recentMessages === []): ?>
                                 <div class="activity-empty activity-empty-compact">
                                     <div class="empty-icon" aria-hidden="true">✉</div>
                                     <h3>Belum ada pesan masuk</h3>

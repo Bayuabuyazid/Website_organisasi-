@@ -140,6 +140,7 @@ function require_admin_login(): void
     }
 
     try {
+        global $koneksi;
         require_once __DIR__ . '/koneksi.php';
         $sessionHash = hash('sha256', session_id());
         $statement = mysqli_prepare(
